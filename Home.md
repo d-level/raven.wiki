@@ -4,7 +4,7 @@ Raven is a JavaScript high-level graphics library for creating GUIs on the web w
 
 # Accessibility
 
-## Browser compatibility
+# Browser compatibility
 
 Raven uses some features that may not be fully supported on certain browsers:
 
