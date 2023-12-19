@@ -1,12 +1,10 @@
-# Raven API documentation
-
-## Introduction
+# Introduction
 
 Raven is a JavaScript high-level graphics library for creating GUIs on the web with the [WebGL API](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API). This paper is the documentation reference of the library's API, and contains guides to help learn its main concepts.
 
-## Accessibility
+# Accessibility
 
-### Browser compatibility
+## Browser compatibility
 
 Raven uses some features that may not be fully supported on certain browsers:
 
