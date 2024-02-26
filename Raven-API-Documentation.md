@@ -203,7 +203,7 @@ Updates the pointer position, then calls the [onMouseMove](#onmousemoveevent-1) 
 
 ## WebGLRenderer
 
-This is the class responsible of producing the final image. It holds a canvas and its WebGL context.
+A class regrouping GLSL shaders, WebGL textures and a canvas to make general-purpose rendering.
 
 ### `MAX_TEXTURE_SIZE`
 
