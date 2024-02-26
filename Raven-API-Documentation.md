@@ -18,7 +18,7 @@ Raven uses some features that may not be fully supported on certain browsers:
 
 Raven has been written with vanilla JavaScript and is designed to work as a standalone linrary, therefore its compatibility within web frameworks has not been tested.
 
-However, one web page can host multiple Raven application instances.
+However, one web page can host multiple Raven instances.
 
 # Installation
 
