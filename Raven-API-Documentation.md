@@ -13,6 +13,7 @@ Raven uses some features that may not be fully supported on certain browsers:
 | WebGL2 | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API#browser_compatibility) ∙ [caniuse](https://caniuse.com/webgl2) |
 | OffscreenCanvas | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas#browser_compatibility) ∙ [caniuse](https://caniuse.com/offscreencanvas) |
 | ResizeObserver | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver#browser_compatibility) ∙ [caniuse](https://caniuse.com/resizeobserver) |
+| Promise.allSettled | [MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled#browser_compatibility) ∙ [caniuse](https://caniuse.com/mdn-javascript_builtins_promise_allsettled) |
 
 ## Usage in frameworks
 
@@ -41,21 +42,23 @@ The Raven API is a combination of 3 smaller APIs:
 
 ## Instance
 
-The instance is the entry point of every Raven application. It stores a list of [Composite](#composite)s and renders them in order to produce the final image.
+The instance is the entry point of every Raven application. It stores a list of [composites](#composite) and renders them in order to produce the final image.
 
-### `#instanceRenderer`
+### `#renderer`
 
-An [InstanceRenderer](#instancerenderer) which presents the output to the user. This is the only renderer which must have a DOM canvas.
+An [instance renderer](#instancerenderer) which presents the output to the user.
+
+This is the only renderer which must have a DOM canvas.
 
 ### `#composites`
 
-An array of [Composite](#composite)s on which the instance will loop at render time.
+An array of [composites](#composite) on which the instance will loop at render time.
 
-The draw order is the same as the array order. For example, a scene [Composite](#composite) should be located before a GUI [Composite](#composite).
+The draw order is the same as the array order. For example, a scene composite should be located before a [GUI composite](#composite).
 
 ### `#compositeCount`
 
-An integer that keeps track of the number of [Composite](#composite)s in the instance, mainly to serve as cache.
+An integer that keeps track of the number of [composites](#composite) in the instance, mainly to serve as cache.
 
 ### `#resizeObserver`
 
@@ -68,19 +71,19 @@ A [Vector2](#vector2) that keeps track of the current pointer position. This is 
 ### `#parameters`
 
 A map of customizable parameter values. The following parameters are required by the instance when setting it up:
-- `current_scale`: the GUI scale multiplier, defaulting to 1
-- `font_path`: the font directory path, ending with "/", defaulting to "/"
-- `shader_path`: the shader directory path, ending with "/", defaulting to "/"
-- `texture_path`: the texture directory path, ending with "/", defaulting to "/"
-- `resize_delay`: the debounce delay in milliseconds to trigger a resize event, defaulting to 0
+- `current_scale`: The GUI scale multiplier. Defaults to 1.
+- `root_path`: The Raven submodule path, ending with "/". Defaults to "/".
+- `font_path`: The font directory path, ending with "/". Defaults to "/".
+- `texture_path`: The texture directory path, ending with "/". Defaults to "/".
+- `resize_delay`: The debounce delay in milliseconds to trigger a resize event. Defaults to 0.
 
 ### `#framesPerSecond`
 
-The number of frames per second, defaulting to 60. This indicates to the instance how many times to trigger a render. Note that this doesn't affect [Composite](#composites)s, in which renders are manually triggered.
+The number of frames per second, defaulting to 60. This indicates to the instance how many times to trigger a render. Note that this doesn't affect [composites](#composites), in which renders are manually triggered.
 
 ### `#frameIndex`
 
-The index of the current frame since the start of the loop. [Component](#component)s can use it for frame-timed animations.
+The index of the current frame since the start of the loop. [Components](#component) can use it for frame-timed animations.
 
 ### `#frameInterval`
 
@@ -94,11 +97,11 @@ A number that keeps track of the elapsed time, in milliseconds, since the last f
 
 ### `#animationFrameRequestId`
 
-The ID of the current [animation frame](https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame).
+The ID of the current [animation frame](https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame#return_value).
 
 ### `#resizeTimeoutId`
 
-The ID of the current resize [timeout](https://developer.mozilla.org/en-US/docs/Web/API/setTimeout).
+The ID of the current resize [timeout](https://developer.mozilla.org/en-US/docs/Web/API/setTimeout#return_value).
 
 ### `#isRunning`
 
@@ -106,15 +109,15 @@ A boolean used to prevent calling [loop](#loop) when the loop is already active.
 
 ### `#currentPressedKeys`
 
-A map storing the currently pressed keys in order to differentiate [KeyPressEvent](#keypressevent)s and [KeyRepeatEvent](#keyrepeatevent)s.
+A map storing the currently pressed keys in order to differentiate key [press](#keypressevent) and [repeat](#keyrepeatevent) events.
 
 ### `constructor(instanceRenderer)`
 
-Creates an [Instance](#instance) instance. The first parameter is the [InstanceRenderer](#instancerenderer) which will output the final image. Note that its canvas doesn't get added to the page automatically.
+Creates an [Instance](#instance) instance. The first parameter is the [instance renderer](#instancerenderer) which will output the final image. Note that its canvas doesn't get added to the page automatically.
 
 ### `getRenderer()`
 
-Returns the instance's [renderer](#instancerenderer).
+Returns the instance's [renderer](#renderer).
 
 ### `getComposites()`
 
@@ -122,7 +125,7 @@ Returns the instance's [composite array](#composites).
 
 ### `setComposites(composites)`
 
-Binds the provided [Composite](#composite) array to the instance. **This method should only be called once**, because it effectively cancels the previous calls to `setComposites`.
+Binds the provided [composite](#composite) array to the instance.
 
 ### `getResizeObserver()`
 
@@ -134,11 +137,15 @@ Binds the provided [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web
 
 ### `getParameter(key)`
 
-Returns the parameter associated with the provided key. If no corresponding parameters are found, a [ReferenceError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) is thrown.
+Returns the parameter associated with the provided key.
+
+If no corresponding parameters are found, `undefined` is returned.
 
 ### `setParameter(key, value)`
 
-Changes the value of the parameter associated with the provided key. If no corresponding parameters are found, a [ReferenceError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) is thrown.
+Changes the value of the parameter associated with the provided key.
+
+If no corresponding parameters are found, `undefined` if returned.
 
 > Parameters can only be added to the map through a sub-class constructor, but this behavior will likely change in favor of either more modular parameters or sub-class members.
 
@@ -148,58 +155,68 @@ Returns the instance's [frames per second](#framespersecond) value.
 
 ### `build()`
 
-Builds the instance:
-- creates a [Vector4](#vector4) matching the WebGL [viewport](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/viewport) method parameters. The viewport dimension is taken with [innerWidth](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerWidth) and [innerHeight](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerHeight).
-- builds the [InstanceRenderer](#instancerenderer) and each [Composite](#composite)
-- sets the viewport vector to these
-- adds key and mouse event listeners to the [InstanceRenderer](#instancerenderer)'s canvas
-- creates a basic [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) and binds it to the instance.
+This method performs the following steps:
+1. Builds the instance's [renderer](#renderer).
+2. Creates a [Vector4](#vector4) matching the WebGL [viewport](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/viewport) method parameters. The viewport dimension is taken with [innerWidth](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerWidth) and [innerHeight](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerHeight).
+3. Sets the viewport vector to the instance's renderer.
+3. Builds each [composite](#composite).
+4. Sets the viewport vector to each composite.
+5. Adds key and mouse event listeners to the instance renderer's canvas.
+6. Creates a generic [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) and binds it to the instance.
 
-This method is asynchronous because of the shader source fetching in the [Composite](#composite)'s [build](#build-3) method.
+This method is asynchronous because of the shader source fetching in the [Composite.build](#build-3) method.
 
 ### `loop()`
 
-Starts the frame loop with the defined FPS value. If the loop is already running, an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
+Starts the frame loop with the defined FPS value. The [ResizeObserver](#resizeobserver)'s listening is started by this method.
 
-The [ResizeObserver](#resizeobserver)'s listening is started by this method.
+If the loop is already running, an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
 
 ### `resize(viewport, dpr)`
 
-A method called from the [ResizeObserver](#resizeobserver)'s callback, to be extended in sub-classes. It includes a [Vector4](#vector4) containing the new viewport dimensions, and the [devicePixelRatio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) value.
+An abstract method called from the [ResizeObserver](#resizeobserver)'s callback. Its arguments include a [Vector4](#vector4) containing the new viewport dimensions, and the [devicePixelRatio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) value.
 
 ### `dispose()`
 
-Pauses the loop if it's running, then disposes the instance's [renderer](#instancerenderer) and [composite](#composites) renderers.
+Pauses the loop if it's running, then disposes the instance's [renderer](#renderer) and [composite](#composites) renderers.
 
 ### `#initResizeObserver()`
 
-Initiates the observing of the instance's [renderer](#instancerenderer)'s canvas through the bound [ResizeObserver](#resizeobserver).
+Initiates the observing of the instance's [renderer](#renderer)'s canvas through the bound [ResizeObserver](#resizeobserver).
 
 ### `#loop()`
 
-The [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame) callback function. Every frame, the instance's [update](#updateframeindex) method is called, followed by the [renderer](#instancerenderer)'s [render](#render) method.
+The [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame) callback function. Every frame, [Instance.update](#updateframeindex) is called, followed by [InstanceRenderer.render](#render).
 
 The loop is stopped if an error happens within these two calls.
 
 ### `#update(frameIndex)`
 
-Calls the [update](#updateframeindex-1) method of every animatable [Composite](#composite) with the current frame index value.
+Calls the [update](#updateframeindex-1) method of every animatable [composite](#composite) with the current frame index.
 
 ### `#onKeyPressAndRepeat(event)`
 
-Calls either the [onKeyPress](#onkeypressevent) or [onKeyRepeat](#onkeyrepeatevent) method of every [Composite](#composite). This is used as the [renderer](#instancerenderer)'s canvas *keydown* event listener.
+Calls either the [onKeyPress](#onkeypressevent) or [onKeyRepeat](#onkeyrepeatevent) method of every [composite](#composite).
+
+This is used as the instance renderer's canvas `keydown` event listener.
 
 ### `#onKeyRelease(event)`
 
-Calls the [onKeyRelease](#onkeyreleaseevent-1) method of every [Composite](#composite). This is used as the [renderer](#instancerenderer)'s canvas *keyup* event listener.
+Calls the [onKeyRelease](#onkeyreleaseevent-1) method of every [composite](#composite).
+
+This is used as the instance renderer's canvas `keyup` event listener.
 
 ### `#onMouseDown(event)`
 
-Calls the [onMouseDown](#onmousedownevent-1) method of every [Composite](#composite). This is used as the [renderer](#instancerenderer)'s canvas *mousedown* event listener.
+Calls the [onMouseDown](#onmousedownevent-1) method of every [composite](#composite).
+
+This is used as the instance renderer's canvas `mousedown` event listener.
 
 ### `#onMouseMove(event)`
 
-Updates the pointer position, then calls the [onMouseMove](#onmousemoveevent-1) method of every [Composite](#composite). This is used as the [renderer](#instancerenderer)'s canvas *mousemove* event listener.
+Updates the pointer position, then calls the [onMouseMove](#onmousemoveevent-1) method of every [composite](#composite).
+
+This is used as the instance renderer's canvas `mousemove` event listener.
 
 ## WebGLRenderer
 
@@ -207,7 +224,13 @@ A class regrouping GLSL shaders, WebGL textures and a canvas to make general-pur
 
 ### `MAX_TEXTURE_SIZE`
 
-A static member representing the 2D size limit for the texture array's sub-rectangles. It is the size given to every texture array created with a [WebGLRenderer](#webglrenderer) instance. By default it is set to a [Vector2](#vector2) of 256/256 but the client code can override it if using larger textures.
+A static [Vector2](#vector2) representing the maximum size of a texture array sub-rectangle. It is the size given to every texture array created with a [WebGL renderer](#webglrenderer).
+
+By default, `MAX_TEXTURE_SIZE` is set to a $(256, 256)$. It can be overridden in the client-side to allow larger textures:
+
+```js
+WebGLRenderer.MAX_TEXTURE_SIZE = new Vector2(512, 512);
+```
 
 ### `_canvas`
 
@@ -215,37 +238,37 @@ Stores the output canvas in the form of an [HTMLCanvasElement](https://developer
 
 ### `_context`
 
-Stores a [WebGL2RenderingContext](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext) obtained via the canvas.
+Stores a [WebGL2RenderingContext](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext) obtained via the [canvas](#_canvas).
 
 ### `#viewport`
 
-Stores a [Vector4](#vector4) representing the WebGL canvas viewport. The first two elements are the top left coordinates and the last two are the width & height.
+Stores a [Vector4](#vector4) representing the WebGL canvas viewport. The first two elements are the top left coordinates and the last two are the width and height.
 
 ### `_programs`
 
-Stores an array of [WebGLProgram](https://developer.mozilla.org/en-US/docs/Web/API/WebGLProgram)s for multiple shader programs.
+Stores a [WebGLProgram](https://developer.mozilla.org/en-US/docs/Web/API/WebGLProgram) array for allowing multiple shader programs.
 
 ### `_attributes`
 
-Stores WebGL vertex attributes in a map, the keys being the attribute names and the values being integer specifying the location of each attribute.
+Stores WebGL vertex attributes in a map, the keys being the attribute names and the values being integers specifying the location of each attribute.
 
 ### `_uniforms`
 
-Stores WebGL uniform locations in a map, the keys being the uniform names and the values being [WebGLUniformLocation](https://developer.mozilla.org/en-US/docs/Web/API/WebGLUniformLocation)s.
+Stores WebGL uniform locations in a map, the keys being the uniform names and the values being [WebGLUniformLocation](https://developer.mozilla.org/en-US/docs/Web/API/WebGLUniformLocation) instances.
 
 ### `_buffers`
 
-Stores WebGL buffers in a map, the keys being the buffer names and the values being [WebGLBuffer](https://developer.mozilla.org/en-US/docs/Web/API/WebGLBuffer)s.
+Stores WebGL buffers in a map, the keys being the buffer names and the values being [WebGLBuffer](https://developer.mozilla.org/en-US/docs/Web/API/WebGLBuffer) instances.
 
 ### `_textures`
 
-A map of [TextureWrapper](#texturewrapper)s uploaded by the client code, the keys being the texture paths. It is automatically filled after calling [createTextureArray](#createtexturearraytextures-generatemipmaps).
+A map of [texture wrappers](#texturewrapper) uploaded by the client code, the keys being the texture paths. It is automatically filled after calling [createTextureArray](#createtexturearraytextures-generatemipmaps).
 
-Note: **this does NOT store WebGL textures**. Only one [WebGLTexture](https://developer.mozilla.org/en-US/docs/Web/API/WebGLTexture) will be created in the form of a 2D texture array and will hold sub-rectangles corresponding to the loaded images.
+Note: **This does NOT store WebGL textures**. Only one [WebGLTexture](https://developer.mozilla.org/en-US/docs/Web/API/WebGLTexture) will be created in the form of a 2D texture array and will hold sub-rectangles corresponding to the loaded images.
 
 ### `constructor()`
 
-Creates a [WebGLRenderer](#webglrenderer) instance.
+Creates a [WebGL renderer](#webglrenderer) instance.
 
 ### `getCanvas()`
 
@@ -261,69 +284,79 @@ Replaces the viewport with the [Vector4](#vector4) parameter, and updates the ca
 
 ### `getTextures()`
 
-Returns the renderer's [textures](#_textures).
+Returns the renderer's [texture map](#_textures).
 
 ### `getTexture(name)`
 
-Returns a texture from the renderer's [textures](#_textures), identified by its name string.
+Returns a texture from the renderer's [texture map](#_textures), identified by its name string.
 
 If no corresponding texture is found, a [ReferenceError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) is thrown.
 
-### `build()`
+### `build(shaderPath)`
 
-Initializes the renderer. This method is abstract and must be implemented in a sub-class (in an asynchronous manner if there are programs to load).
+Initializes the renderer. The `shaderPath` parameter is a string equal to the instance's `root_path` [parameter](#parameters).
+
+This method is abstract and asynchronous.
 
 ### `_createProgram(vertexShaderSource, fragmentShaderSource)`
 
-Utility method to synchronously create a [WebGLProgram](https://developer.mozilla.org/en-US/docs/Web/API/WebGLProgram) from shader source strings. The resulting program is not added to the renderer's [program list](#_programs) but is returned instead.
+Utility method to synchronously create a [WebGLProgram](https://developer.mozilla.org/en-US/docs/Web/API/WebGLProgram) from shader source strings. The resulting program is only returned and not added to the renderer's [program array](#_programs).
 
 If the compilation fails, a [ShaderCompilationError](#shadercompilationerror) is thrown.
 
 ### `createTextureArray(textures, generateMipmaps)`
 
-Creates a WebGL texture array and fills it with the texture list (got from a [TextureLoader](#textureloader)) provided through the `textures` parameter.
+Creates a WebGL texture array and fills it with the texture list (loaded by a [texture loader](#textureloader)) provided through the `textures` parameter.
 
-If the `generateMipMaps` flag is `true`, mipmaps will be generated for the texture array. If not, a linear filtering is used instead.
+If the `generateMipmaps` flag is true, mipmaps will be generated for the texture array. Otherwise, a linear filtering is used.
 
-If a texture's dimensions exceed [MAX_TEXTURE_SIZE](#max_texture_size), a [RangeError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RangeError) is thrown.
+If a texture's size exceed [MAX_TEXTURE_SIZE](#max_texture_size), a [RangeError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RangeError) is thrown.
 
 ### `render(scene)`
 
 Renders a frame using the scene data provided through the untyped `scene` parameter. This method is abstract and must be implemented in sub-classes.
 
+### `resize(viewport, projection)`
+
+Replaces the [viewport](#viewport) by the `viewport` [Vector4](#vector4) parameter. The additionnal `projection` [Matrix3](#matrix3) parameter can be used when overridding this method.
+
 ### `clear()`
 
-Clears the context's color and depth buffers. Since this method clears the whole canvas, it is preferred not to use it when possible and target specific parts instead.
+Clears the context's color and depth buffers.
+
+Since this method clears the whole canvas, it is preferred not to use it when possible and target specific parts of the canvas instead.
 
 ### `dispose()`
 
 Frees the resources used by the renderer such as [programs](#_programs), [attributes](#_attributes), [uniforms](#_uniforms), [buffers](#_buffers) and [user textures](#_textures) and triggers a context loss through the [WEBGL_lose_context](https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_lose_context) extension.
 
-Note that the current WebGL texture is unbound, but not deleted.
+Non-offscreen canvases won't be removed from the DOM by calling this method.
 
 ### `#createShader(type, source)`
 
-Utility method to create a [WebGLShader](https://developer.mozilla.org/en-US/docs/Web/API/WebGLShader) from a type (`VERTEX_SHADER` or `FRAGMENT_SHADER`) and a source string. The shader is compiled before being returned.
+Utility method that creates, compiles and returns a [WebGLShader](https://developer.mozilla.org/en-US/docs/Web/API/WebGLShader).
+
+The `type` parameter is a GLint representing the shader type (`VERTEX_SHADER` or `FRAGMENT_SHADER`) and the `source` parameter is the shader's source code.
 
 ### InstanceRenderer
 
-This renderer is meant to be only used as an [Instance](#instance)'s DOM renderer.
+This renderer is meant to be only used as the instance's [DOM renderer](#renderer).
 
 #### `_canvas`
 
 Stores the output canvas in the form of an [HTMLCanvasElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement).
 
+#### `_textures`
+
+A [WebGLTexture](https://developer.mozilla.org/en-US/docs/Web/API/WebGLTexture) array. Each texture is written to by a [composite](#composite).
+
 #### `#compositeCount`
 
-An integer that keeps track of the number of [Composite](#composite) textures, mainly to serve as cache.
-
-#### `#shaderPath`
-
-Stores the base shader path string for future use with a [ShaderLoader](#shaderloader).
+An integer that keeps track of the number of [composites](#composite), mainly to serve as cache.
 
 #### `constructor()`
 
-Creates an [InstanceRenderer](#instancerenderer) instance.
+Creates an [InstanceRenderer](#renderer) instance.
 
 #### `getCanvas()`
 
@@ -337,49 +370,51 @@ Replaces the [composite count](#compositecount-1) with the `compositeCount` numb
 
 Replaces the [shader path](#shaderpath) with the `shaderPath` string parameter.
 
-#### `build()`
+#### `build(shaderPath)`
 
-Initializes the renderer. This method is asynchronous because of the shader source fetching done with a [ShaderLoader](#shaderloader).
+Initializes the renderer. The `shaderPath` parameter is a string equal to the instance's `root_path` [parameter](#parameters).
+
+This method is asynchronous.
 
 If WebGL2 is not supported, a [NoWebGL2Error](#nowebgl2error) is thrown.
 
 #### `render()`
 
-Renders each [Composite](#composite) texture one after the other, using the `TRIANGLE_FAN` primitive.
+Renders each [composite](#composite) texture in order, using the `TRIANGLE_FAN` [rendering primitive](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Constants#rendering_primitives).
 
 #### `updateCompositeTexture(index, texture)`
 
-Updates the texture of a [Composite](#composite) with the `texture` parameter, generally in the form of a canvas. The `index` parameter is the index of the [Composite](#composite) to update, in the original order.
+Updates the texture of a [composite](#composite) with the `texture` parameter, generally in the form of a canvas. The `index` parameter is the index of the composite to update.
 
-This method is meant to be called from within the [render](#render-1) method of a [Composite](#composite), after the image has been produced.
+This method is meant to be called from within the [render](#render-1) method of a [composite](#composite), after the image has been produced.
 
 ## Composite
 
-A "layer" of the final image which has its own [WebGLRenderer](#webglrenderer).
+A "layer" of the final image which has its own [WebGLRenderer](#webglrenderer). Not to be mixed up with [layers](#layer), which are more like GUI pages.
 
 ### `_renderer`
 
-A [WebGLRenderer](#webglrenderer) instance. This renderer should be offscreen and send its canvas's contents to the instance's renderer through [updateCompositeTexture](#updatecompositetextureindex-texture).
+A [WebGL renderer](#webglrenderer) instance. This renderer should be offscreen and send its canvas's contents to the instance's renderer through [updateCompositeTexture](#updatecompositetextureindex-texture).
 
 ### `_scene`
 
-A mutable [Scene](#scene) containing various objects to render.
+A mutable [scene](#scene) containing various objects to render.
 
 ### `#instance`
 
-A reference to the [Instance](#instance) that manages this composite.
+A reference to the [instance](#instance) in which this composite is bound.
 
 ### `#index`
 
-The index of this composite in the [Instance](#instance)'s [composite array](#composites).
+The index of this composite in the instance's [composite array](#composites).
 
 ### `#isAnimatable`
 
-A flag determining if this composite contains components that need to be updated on a per-frame basis. For example, the [GUIRenderer](#guirenderer) is animatable.
+A flag determining if this composite contains components that need to be updated on a per-frame basis. For example, the [GUI renderer](#guirenderer) is animatable.
 
 ### `constructor({renderer, instance})`
 
-Creates a [Composite](#composite) instance with a fresh [WebGLRenderer](#webglrenderer) and a reference to the parent [Instance](#instance).
+Creates a [Composite](#composite) instance with a fresh [WebGL renderer](#webglrenderer) and a reference to the app's [instance](#instance).
 
 ### `getRenderer()`
 
@@ -399,51 +434,79 @@ Replaces the [index](#index) with the `index` number parameter.
 
 ### `isAnimatable()`
 
-Returns the composite's [isAnimatable](#isanimatable) flag.
+Returns the composite's [isAnimatable](#isanimatable) value.
 
 ### `setAnimatable(isAnimatable)`
 
-Replaces the [isAnimatable](#isanimatable) with the `isAnimatable` boolean parameter. It is not advised to use this method while the [Instance](#instance) loop is running.
+Replaces the [isAnimatable](#isanimatable) value with the `isAnimatable` boolean parameter.
 
 ### `build()`
 
-Initializes the composite. This method is abstract and must be implemented in a sub-class.
+Initializes the composite.
 
-The build step may be asynchronous if a [ShaderLoader](#shaderloader) is used within it.
+This method is abstract and asynchronous.
 
 ### `update(frameIndex)`
 
-Updates the composite contents. This method is abstract and must be implemented in a sub-class. The `frameIndex` parameter is a integer representing the current frame index.
+Updates the composite.
+
+The `frameIndex` parameter is a integer representing the current frame index.
+
+This method is abstract.
 
 ### `render()`
 
-Renders the composite contents. This method is abstract and must be implemented in a sub-class.
+Renders the composite.
+
+This method is abstract.
 
 ### `resize(viewport)`
 
-Resizes the composite with the provided viewport. This method is abstract and must be implemented in a sub-class.
+Resizes the composite with the provided viewport.
 
-Note: The [devicePixelRatio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) value is not passed to this method and should already be in the viewport [Vector4](#vector4).
+This method is abstract.
+
+Note: The [devicePixelRatio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) value is not passed to this method and should already be present in the viewport [Vector4](#vector4).
 
 ### `onKeyPress(event)`
 
-An entry point for dispatching [KeyPressEvent](#keypressevent)s through a composite. The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent). This method is abstract and must be implemented in a sub-class.
+An entry point for dispatching [key press events](#keypressevent) through a composite.
+
+The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent).
+
+This method is abstract.
 
 ### `onKeyRelease(event)`
 
-An entry point for dispatching [KeyReleaseEvent](#keyreleaseevent)s through a composite. The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent). This method is abstract and must be implemented in a sub-class.
+An entry point for dispatching [key release events](#keyreleaseevent) through the composite.
+
+The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent).
+
+This method is abstract.
 
 ### `onKeyRepeat(event)`
 
-An entry point for dispatching [KeyRepeatEvent](#keyrepeatevent)s through a composite. The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent). This method is abstract and must be implemented in a sub-class.
+An entry point for dispatching [key repeat events](#keyrepeatevent) through the composite.
+
+The `event` parameter is a [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent).
+
+This method is abstract.
 
 ### `onMouseDown(event)`
 
-An entry point for dispatching [MouseDownEvent](#mousedownevent)s through a composite. The `event` parameter is a [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent). This method is abstract and must be implemented in a sub-class.
+An entry point for dispatching [mouse down events](#mousedownevent) through the composite.
+
+The `event` parameter is a [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent).
+
+This method is abstract.
 
 ### `onMouseMove(event)`
 
-An entry point for dispatching [MouseMoveEvent](#mousemoveevent)s through a composite. The `event` parameter is a [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent). This method is abstract and must be implemented in a sub-class.
+An entry point for dispatching [mouse move events](#mousemoveevent) through the composite.
+
+The `event` parameter is a [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent).
+
+This method is abstract.
 
 ## Camera
 
@@ -543,11 +606,11 @@ Removes all objects from the scene's [queue](#_queue).
 
 ## Stack
 
-A collection of [Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array) sub-classes that help deal with stack arrays. There is currently only one implementation but other might be added in the future.
+A collection of [Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array) sub-classes working as stacks.
 
 ### BucketStack
 
-A stack class that keeps track of the insertions of "buckets" to allow fast popping large batches of elements.
+A stack that keeps track of the insertions of "buckets" to allow popping large batches of elements fastly.
 
 #### `#bucketIndices`
 
@@ -571,7 +634,7 @@ Removes the elements of the last sealed bucket by setting the stack length to th
 
 If no buckets have been sealed, the method returns silently.
 
-> This last case can happen when a [BucketStack](#bucketstack) instance is more recent than others, thus having less sealed bucket indices than other instances.
+> This can happen when a [BucketStack](#bucketstack) instance is more recent than others, thus having less sealed bucket indices than the other instances.
 
 ## Wrapper
 
@@ -579,7 +642,7 @@ A collection of classes for holding additional data on top of an opaque structur
 
 ### TextureWrapper
 
-A wrapper around images, mainly for use within a [WebGLRenderer](#webglrenderer)'s texture array.
+A wrapper around images, mainly for use within a WebGL renderer's [texture map](#_textures).
 
 ### `#image`
 
@@ -611,7 +674,7 @@ Returns the wrapper's [index](#index-1).
 
 ## Loader
 
-A collection of classes for asynchronously loading and parsing resources.
+A collection of classes for loading and parsing resources asynchronously.
 
 ### `_basePath`
 
@@ -619,13 +682,17 @@ A read-only string representing the directory containing the resources to load.
 
 ### `constructor(basePath)`
 
-Creates a [Loader](#loader) instance. The [basePath](#_basepath) member will be set to `basePath`.
+Creates a [Loader](#loader) instance.
+
+The [base path](#_basepath) will be set to the `basePath` string parameter.
 
 ### `load(data)`
 
-Asynchronously loads resources. The `data` parameter can hold additional data for the parsing algorithms, such as a path.
+Asynchronously loads resources.
 
-This method is abstract and will throw a [NotImplementedError](#notimplementederror) if called from the [Loader](#loader) class. Implementations can modify the type of the `data` parameter and that of the return value.
+The `data` parameter can hold additional data for the parsing algorithms, such as a path.
+
+This method is abstract. Implementations can use custom types for the `data` parameter and the return value.
 
 ### ShaderLoader
 
@@ -643,9 +710,9 @@ A loader class for fetching colors and textures from a JSON file.
 
 #### `load(path)`
 
-Asynchronously loads a list of textures from a source file. The file must have the JSON format and list the paths to load in an array. Each path is an endpoint starting in the texture directory (see the [Instance](#instance) `texturePath` [parameter](#parameters)).
+Asynchronously loads a list of textures from a source file. The file must have the JSON format and list the paths to load in an array. Each path is an endpoint starting in the texture directory (see the instance's `texturePath` [parameter](#parameters)).
 
-The textures are loaded in parallel using the [Promise.allSettled](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled) method. Textures which are not found will be skipped.
+The textures are loaded in parallel using the [Promise.allSettled](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled) method (which may require a polyfill). Textures which are not found will be skipped.
 
 For each texture, a custom `Image` object is created with the following data:
 - `name`: the texture path as specified in the JSON file
@@ -661,7 +728,7 @@ If a texture cannot be decoded (e.g. is missing), the script continues to the ne
 
 Synchronously loads a list of custom `Color` objects into `Image` objects (see [load](#loadpath-1)).
 
-Each `Color` object must have theh specified properties:
+Each `Color` object must have these specified properties:
 - `name`: the name used by the future texture
 - `value`: an [Uint8Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array) describing the color RGBA value with 4 elements (not normalized).
 
@@ -671,13 +738,11 @@ The return value is an array of `Image` objects.
 
 ## Error
 
-A collection of custom errors for specific purposes.
-
-> Note: The following classes are the only one still using function constructors. They are deprecated for the moment and should not be used by the client until their upgrade to ES6 classes.
+A collection of custom errors.
 
 ### NotImplementedError
 
-An error indicating that a function or method is not implemented yet. It can be viewed as a strict TODO.
+Indicates that a function or method is not implemented yet.
 
 #### `constructor()`
 
@@ -685,7 +750,7 @@ Creates a [NotImplementedError](#notimplementederror) instance.
 
 ### NoWebGL2Error
 
-An error indicating that the currently running browser doesn't support WebGL2.
+Indicates that the browser doesn't support WebGL2.
 
 This class stores a DOM node containing the error message in its `node` member.
 
@@ -695,13 +760,15 @@ Creates a [NoWebGL2Error](#nowebgl2error) instance.
 
 ### ShaderCompilationError
 
-An error indicating the failing of a [WebGLShader](https://developer.mozilla.org/en-US/docs/Web/API/WebGLShader) compilation.
+Indicates that the compilation of a [WebGLShader](https://developer.mozilla.org/en-US/docs/Web/API/WebGLShader) failed.
 
 This class stores a DOM node containing the error message in its `node` member.
 
 #### `constructor()`
 
 Creates a [ShaderCompilationError](#shadercompilationerror) instance.
+
+The shader info log should be passed in the `message` string parameter, and the shader type in the `type` string parameter.
 
 # Math API
 
@@ -723,20 +790,23 @@ Caches `Math.SQRT2`.
 
 ## Vector
 
-Objects represented in a 2D, 3D or 4D space with a magnitude and a direction.
+Objects represented in a 2D, 3D or 4D space with a direction and a magnitude.
 
 Vectors extend the [Float32Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Float32Array) interface.
 
-The [Vector](#vector) class is abstract and should only be used in the client side for typedefs. For creating and using vectors, please refer to the [Vector2](#vector2), [Vector3](#vector3) and [Vector4](#vector4) classes.
-
 Most of the methods below return the current instance to allow chaining operations.
 
-### `constructor(dimension, elements)`
+> The [Vector](#vector) class is abstract and should only be used in the client side for typedefs. For creating and using vectors, please refer to the [Vector2](#vector2), [Vector3](#vector3) and [Vector4](#vector4) classes.
+
+### `constructor(...elements)`
 
 Creates a [Vector](#vector) instance.
 
-The `dimension` parameter is an integer representing the dimension of the vector, e.g. 2 for a 2D vector.  
-The `elements` parameter is an array of length $\le$ `dimension`, containing the vector components. A component is set to 0 if it's not provided.
+The `elements` parameter is an spread number array. Only the first N elements will be used for a N-dimension vector (e.g. the first 3 elements for a [Vector3](#vector3)).
+
+### `constructor(vector)`
+
+Creates a copy of the `vector` [Vector](#vector) parameter. The new instance and the parameter must be of the same type.
 
 ### `add(vector)`
 
@@ -747,10 +817,6 @@ The two vectors must have the same type. **This operation alters the current vec
 
 Adds the `scalar` number parameter to each of this vector's components.  
 **This operation alters the current vector.**
-
-### `clone()`
-
-Returns a new [Vector](#vector) instance having the same type as the current vector, with each component copied from it.
 
 ### `divide(vector)`
 
@@ -785,7 +851,7 @@ Linearly interpolates between this vector and the `vector` [Vector](#vector) par
 
 Returns the length of this vector.
 
-> This method couldn't be called `length` because this name is used by the underlying [Float32Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Float32Array).
+> This method cannot be called `length` because this name is used by the [Float32Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Float32Array) class, which is extended by all vectors.
 
 ### `multiply(vector)`
 
@@ -812,23 +878,19 @@ The two vectors must have the same type. **This operation alters the current vec
 Subtracts the `scalar` number parameter from each component of this vector.  
 **This operation alters the current vector.**
 
-### `to(vector)`
-
-Returns the distance from this vector to the `vector` [Vector](#vector) parameter.
-
 ### `toString()`
 
 Returns a readable string containing the vector's components, joined with a space.
 
 ### Vector2
 
-Object represented in a 2D space with a magnitude and a direction.
+Object represented in a 2D space with a direction and a magnitude.
 
 This class extends [Vector](#vector) and implements all of its abstract methods.
 
 ### Vector3
 
-Object represented in a 3D space with a magnitude and a direction.
+Object represented in a 3D space with a direction and a magnitude.
 
 This class extends [Vector](#vector) and implements all of its abstract methods.
 
@@ -838,7 +900,7 @@ Returns the cross product of this vector and the `vector` [Vector](#vector) para
 
 ### Vector4
 
-Object represented in a 4D space with a magnitude and a direction.
+Object represented in a 4D space with a direction and a magnitude.
 
 This class extends [Vector](#vector) and implements all of its abstract methods.
 
@@ -848,81 +910,92 @@ A set of numbers arranged in rows and columns to form a rectangular array.
 
 Matrices extend the [Float32Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Float32Array) interface.
 
-The [Matrix](#matrix) class is abstract and should only be used in the client side for typedefs. For creating and using matrices, please refer to the [Matrix3](#matrix3) and [Matrix4](#matrix4) classes.
-
 Most of the methods below return the current instance to allow chaining operations.
+
+> The [Matrix](#matrix) class is abstract and should only be used in the client side for typedefs. For creating and using matrices, please refer to the [Matrix3](#matrix3) and [Matrix4](#matrix4) classes.
 
 ### `identity()`
 
-Returns an identity [Matrix](#matrix). The matrix type is that of the underlying class.  
+Returns an identity [Matrix](#matrix). The matrix type is that of the underlying class.
+
 This method is a static constructor.
 
 ### `orthographic(vector)`
 
-Returns an orthographic [Matrix](#matrix) with the `vector` [Vector](#vector) parameter as viewport. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).  
+Returns an orthographic [Matrix](#matrix) with the `vector` [Vector](#vector) parameter as viewport. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).
+
 This method is a static constructor.
 
 ### `translation(vector)`
 
-Returns a [Matrix](#matrix) translated by the `vector` [Vector](#vector) parameter. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).  
+Returns a [Matrix](#matrix) translated by the `vector` [Vector](#vector) parameter. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).
+
 This method is a static constructor.
 
 ### `scale(vector)`
 
-Returns a [Matrix](#matrix) scaled by the `vector` [Vector](#vector) parameter. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).  
+Returns a [Matrix](#matrix) scaled by the `vector` [Vector](#vector) parameter. The matrix type is that of the underlying class, and the `vector` type is [Vector2](#vector2) for [Matrix3](#matrix3) and [Vector3](#vector3) for [Matrix4](#matrix4).
+
 This method is a static constructor.
 
-### `constructor(dimension, elements)`
+### `constructor(...elements)`
 
 Creates a [Matrix](#matrix) instance.
 
-The `dimension` parameter is an integer representing the dimension of the matrix, e.g. 2 for a 2D matrix (2 rows $\times$ 2 columns).  
-The `elements` parameter is an array of length $\le$ `dimension`, containing the matrix components. A component is set to 0 if it's not provided.
+The `elements` parameter is an spread number array. Only the first N $\times$ N elements will be used for a N-dimension matrix (e.g. the first 9 elements for a [Matrix3](#matrix3)).
 
-### `clone()`
+### `constructor(matrix)`
 
-Returns a new [Matrix](#matrix) instance having the same type as the current matrix, with each component copied from it.
+Creates copy of the `matrix` [Matrix](#matrix) parameter. The new instance and the parameter must be of the same type.
 
 ### `invert()`
 
-Inverts this matrix.  
+Inverts this matrix.
+
 **This operation alters the current matrix.**
 
 ### `multiply(matrix)`
 
-Multiply this matrix by the `matrix` [Matrix](#matrix) parameter.  
-The two matrices must have the same type. **This operation alters the current matrix.**
+Multiply this matrix by the `matrix` [Matrix](#matrix) parameter.
+
+The two matrices must have the same type.
+
+**This operation alters the current matrix.**
 
 ### `multiplyScalar(scalar)`
 
-Multiply each component of this matrix by the `scalar` number parameter.  
+Multiply each component of this matrix by the `scalar` number parameter.
+
 **This operation alters the current matrix.**
 
 ### `transpose()`
 
-Transposes this matrix.  
+Transposes this matrix.
+
 **This operation alters the current matrix.**
 
 ### Matrix3
 
-A set of 9 numbers arranged in rows and columns to form a 3 $\times$ 3 array.
+A set of 9 numbers arranged in rows and columns to form a 3 $\times$ 3 grid.
 
 This class extends [Matrix](#matrix) and implements all of its abstract methods.
 
 #### `rotation(scalar)`
 
-Returns a [Matrix3](#matrix3) rotated by the `scalar` number parameter (expressed in radians).  
+Returns a [Matrix3](#matrix3) rotated by the `scalar` number parameter (expressed in radians).
+
 This method is a static constructor.
 
 ### Matrix4
 
-A set of 16 numbers arranged in rows and columns to form a 4 $\times$ 4 array.
+A set of 16 numbers arranged in rows and columns to form a 4 $\times$ 4 grid.
 
 This class extends [Matrix](#matrix) and implements all of its abstract methods.
 
 #### `lookAt(eye, target, up)`
 
-Returns a "lookAt" [Matrix4](#matrix4) from the provided parameters (all [Vector3](#vector3)s).  
+Returns a "lookAt" [Matrix4](#matrix4) from the provided parameters (all [Vector3](#vector3)s).
+
 This method is a static constructor.
 
 #### `perspective(eye, target, up)`
@@ -936,7 +1009,8 @@ This method is a static constructor.
 
 #### `rotation(vector)`
 
-Returns a [Matrix4](#matrix4) rotated by the `vector` [Vector3](#vector3) parameter.  
+Returns a [Matrix4](#matrix4) rotated by the `vector` [Vector3](#vector3) parameter.
+
 This method is a static constructor.
 
 ## Utilities
@@ -944,10 +1018,6 @@ This method is a static constructor.
 Functions designed to help with number clamping and basic intersection checking.
 
 ### clamp
-
-#### `clamp(n, min, max)`
-
-Returns the clamped value of `n` between `min` and `max`.
 
 #### `max(a, b)`
 
@@ -957,13 +1027,21 @@ Returns the largest value between `a` and `b`.
 
 Returns the smallest value between `a` and `b`.
 
+#### `clamp(n, a, b)`
+
+Returns the clamped value of `n` between `a` and `b`.
+
+#### `lerp(a, b, t)`
+
+Returns a value between `a` and `b`, linearly interpolated with the `t` factor.
+
 ### intersects
 
 #### `intersects(point, boxPosition, boxSize)`
 
 Creates a box from the top-left corner `boxPosition` [Vector2](#vector2) and size `boxSize` [Vector2](#vector2), and returns whether the `point` [Vector2](#vector2) is located within this box.
 
-This function can be used for checking if an element is hovered.
+This function can be used for checking if an element is hovered by the mouse cursor.
 
 # GUI API
 
@@ -1025,7 +1103,7 @@ If no corresponding texture is found, a [ReferenceError](https://developer.mozil
 
 Asynchronously builds the composite:
 - Loads each [Font](#font)'s glyph map
-- Creates a projection [Matrix4](#matrix4) based on the [InstanceRenderer](#instancerenderer) viewport and the `current_scale` [Instance](#instance) parameter
+- Creates a projection [Matrix4](#matrix4) based on the [InstanceRenderer](#renderer) viewport and the `current_scale` [Instance](#instance) parameter
 - Builds the [renderer](#_renderer)
 
 ### `compute()`
@@ -1221,7 +1299,7 @@ A "page" in a GUI application.
 
 An abstract method that must return a root [Component](#component): the layer's contents.
 
-If this method is not overriden within a [Layer](#layer) subclass, a [NotImplementedError](#notimplementederror) will be thrown.
+If this method is not overridden within a [Layer](#layer) subclass, a [NotImplementedError](#notimplementederror) will be thrown.
 
 ## Component
 
@@ -1734,9 +1812,9 @@ The `--recurse-submodules` flag is used to clone the [math API](https://github.c
 
 To get started, you need an [instance](#instance). Instances are the foundation to every Raven application, as they compose the final render from every [composite](#composite) you give to them.
 
-The instance constructor requires an [instance renderer](#instancerenderer-1), which is a standard [WebGL renderer](#webglrenderer), except for the fact that it has a [DOM canvas](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement) instead of an [offscreen canvas](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas), which are reserved for composite renderers.
+The instance constructor requires an [instance renderer](#instancerenderer), which is a standard [WebGL renderer](#webglrenderer), except for the fact that it has a [DOM canvas](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement) instead of an [offscreen canvas](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas), which are reserved for composite renderers.
 
-Since the [Instance](#instance) and [InstanceRenderer](#instancerenderer-1) classes are abstract, create a sub-class for each of them in the client-side:
+Since the [Instance](#instance) and [InstanceRenderer](#instancerenderer) classes are abstract, create a sub-class for each of them in the client-side:
 
 `/public/DemoInstance.js`
 ```js
@@ -1767,7 +1845,7 @@ const instance = new DemoInstance(instanceRenderer);
 
 To use the instance, you first need to [build](#build) it. The build step is an asynchronous operation on [instances](#instance), [composites](#composite) and [renderers](#webglrenderer) to initialize some complex or external property, such as a renderer's [canvas](#_canvas) [context](#_context) and [shader programs](#_programs) or a GUI composite [camera](#camera-1).
 
-Building an instance will recursively build its [renderer](#instancerenderer-1) and [composites](#composite).
+Building an instance will recursively build its [renderer](#instancerenderer) and [composites](#composite).
 
 However the instance requires further information to build correctly. This information is specified through a [parameter](#parameters) object and mostly consists of resource paths. The following parameters are required:
 - `font_path` (defaults to "/")
@@ -1812,7 +1890,7 @@ instance.setComposites([
 
 Composites will be rendered in the order you provide them to [setComposites](#setcompositescomposites).
 
-While being built, the [instance renderer](#instancerenderer-1) will look for a `composite.vert`/`composite.frag` shader program in the directory indicated by the `shader_path` parameter. Additionnaly, the [GUI renderer](#guirenderer) will search for `subcomponent.vert`/`subcomponent.frag` program within the same directory.
+While being built, the [instance renderer](#instancerenderer) will look for a `composite.vert`/`composite.frag` shader program in the directory indicated by the `shader_path` parameter. Additionnaly, the [GUI renderer](#guirenderer) will search for `subcomponent.vert`/`subcomponent.frag` program within the same directory.
 
 You can customize the work these shaders do, but for the demo we'll use basic quad shaders.
 
