@@ -155,16 +155,14 @@ Returns the instance's [frames per second](#framespersecond) value.
 
 ### `build()`
 
-This method performs the following steps:
+This method asynchronously performs the following steps:
 1. Builds the instance's [renderer](#renderer).
 2. Creates a [Vector4](#vector4) matching the WebGL [viewport](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/viewport) method parameters. The viewport dimension is taken with [innerWidth](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerWidth) and [innerHeight](https://developer.mozilla.org/en-US/docs/Web/API/Window/innerHeight).
 3. Sets the viewport vector to the instance's renderer.
-3. Builds each [composite](#composite).
-4. Sets the viewport vector to each composite.
-5. Adds key and mouse event listeners to the instance renderer's canvas.
-6. Creates a generic [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) and binds it to the instance.
-
-This method is asynchronous because of the shader source fetching in the [Composite.build](#build-3) method.
+4. Builds each [composite](#composite).
+5. Sets the viewport vector to each composite.
+6. Adds key and mouse event listeners to the instance renderer's canvas.
+7. Creates a generic [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) and binds it to the instance.
 
 ### `loop()`
 
@@ -1047,27 +1045,29 @@ This function can be used for checking if an element is hovered by the mouse cur
 
 ## GUIComposite
 
-A [Composite](#composite) made for displaying graphical user interfaces.
+A [composite](#composite) made for displaying graphical user interfaces.
 
 ### `#camera`
 
-A [Camera](#camera) to project the scene onto the composite.
+A [camera](#camera) to project the scene onto the composite.
 
 ### `#layerStack`
 
-An array of [Layer](#layer)s used as a stack for the multiple GUI pages.
+An array of [layers](#layer) used as a stack for the multiple GUI pages.
 
 ### `#rootComponents`
 
-An array of the currently rendered root [Component](#component)s from the [layer stack](#layerstack).
+An array of the root [components](#component) currently rendered from the [layer stack](#layerstack).
 
 ### `#animatedComponents`
 
-An array of the currently rendered animatable [VisualComponent](#visualcomponent)s. Each frame, the composite calls their [update](#updatecontext-frameindex) method, which determines if the component needs to be re-computed and/or re-rendered.
+An array of the animatable and currently rendered [visual components](#visualcomponent).
+
+Each frame, the composite calls their [update](#updatecontext-frameindex) method, which determines if the component needs to be re-computed and/or re-rendered.
 
 ### `#tree`
 
-An array containing all currently rendered [Component](#component)s. These include all components returned from [Layer](#layer) [build](#buildcontext) calls.
+An array containing all currently rendered [components](#component). These include all components returned from [Layer.build](#buildcontext) calls.
 
 ### `#lastInsertionIndices`
 
@@ -1075,157 +1075,159 @@ An array containing all layer insertion indices for fast batch popping, similar 
 
 ### `#eventListeners`
 
-An object containing event listener callbacks sorted by [Event](#eventt) and stored into a [BucketStack](#bucketstack). The keys are the event names.
+An object containing event listener callbacks filtered by their [events](#eventt) and stored into a [bucket stack](#bucketstack).
+
+The keys are the event names.
 
 ### `#fonts`
 
-An object containing the loaded [Font](#font)s, with their names as keys.
+An object containing the loaded [bitmap fonts](#bitmapfont), with their names as keys.
 
 ### `constructor({renderer, instance, fonts})`
 
 Creates a [GUIComposite](#guicomposite) instance.
 
-Takes an option object with the associated [GUIRenderer](#guirenderer), the parent [Instance](#instance) and an object containing the desired [Font](#font)s, with the font names as keys.
+Takes an option object with the associated [GUI renderer](#guirenderer), the parent [instance](#instance) and an object containing the desired [bitmap fonts](#bitmapfont), with the font names as keys.
 
 ### `getFont(key)`
 
-Returns the [Font](#font) named as the provided `key` string.
+Returns the [bitmap font](#bitmapfont) named as the provided `key` string.
 
 If no corresponding font is found, a [ReferenceError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) is thrown.
 
 ### `getTexture(key)`
 
-Returns the [TextureWrapper](#texturewrapper) in the [renderer](#_renderer) textures, named as the provided `key` string.
+Returns the [texture wrapper](#texturewrapper) named as the provided `key` string from the renderer's [texture map](#_textures).
 
 If no corresponding texture is found, a [ReferenceError](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) is thrown.
 
 ### `build()`
 
-Asynchronously builds the composite:
-- Loads each [Font](#font)'s glyph map
-- Creates a projection [Matrix4](#matrix4) based on the [InstanceRenderer](#renderer) viewport and the `current_scale` [Instance](#instance) parameter
-- Builds the [renderer](#_renderer)
+This method asynchronously performs the following steps:
+1. Load each the glyph map of every [font](#fonts).
+2. Create a projection [Matrix4](#matrix4) based on the [instance renderer](#renderer)'s viewport and the instance's `current_scale` [parameter](#parameters).
+3. Set the projection matrix onto the [renderer](#_renderer).
+4. Set the projection matrix onto the [camera](#camera-1).
+5. Build the GUI renderer.
 
 ### `compute()`
 
-Re-calculates the absolute position for each [Component](#component) of the render queue, all [Layer](#layer)s included.
+Re-calculates the absolute position of each [component](#component) of the render queue, all [layers](#layer) included.
 
-This must be called after you've changed a [Component](#component) [position](#position-1), [alignment](#alignment-1), [margin](#margin) or [size](#size).
+This method must be called after you've changed the [alignment](#alignment-1), [margin](#margin), [size](#size) or [position](#position-1) of a component that is in the render queue.
+
+See [Component.compute](#computeinitial-parentsize) for re-computing a single component.
 
 ### `update(frameIndex)`
 
-Calls the `update` method of every [animated component](#animatedcomponents).
+Calls the [update](#updatecontext-frameindex) method of every [animated component](#animatedcomponents).
 
-The `frameIndex` parameter is the current frame index since the loop start and not since the [VisualComponent](#visualcomponent) build time.
+The `frameIndex` parameter is the **current frame index since the start of the loop** and not since the [visual component](#visualcomponent) build time.
 
-If a [VisualComponent](#visualcomponent) returned `true` from the update, it is added to the render queue.
+If a [visual component](#visualcomponent) returned true from the update, it is added to the render queue.
 
-If the [scene](#_scene) is not empty after the loop, a new render is triggered.
+If the composite's [scene](#_scene) is not empty after the loop, a new render is triggered.
 
-> Note that [VisualComponent](#visualcomponent)s can trigger a new render themselves with the `context` [GUIComposite](#guicomposite) parameter.
+> Note that [visual components](#visualcomponent) can trigger a new render themselves with the `context` [GUI composite](#guicomposite) parameter.
 
 ### `render()`
 
-Calls the [render](#renderscene) method of the [renderer](#_renderer) with the [scene](#_scene).
+Calls the [render](#renderscene) method of the composite's [renderer](#_renderer) with the composite's [scene](#_scene) as argument.
 
-The [scene](#_scene) is then cleared and the [Instance](#instance) composite texture is updated with the new canvas contents.
+The [scene](#_scene) is then cleared and the [instance renderer](#instancerenderer)'s composite texture is updated with the new canvas data.
 
 ### `resize(viewport)`
 
-Resizes the viewport of the [renderer](#_renderer), then triggers a re-computation and a new render.  
-Resize events render ALL the components from the layer stack.
+Resizes the viewport of the composite's [renderer](#_renderer), then triggers a re-computation and a new render.  
+Resize events render **ALL** the components built from the [layer stack](#layerstack).
 
-The `viewport` parameter is a [Vector4](#vector4) containing the width, height and X/Y offsets of the screen, in order.
+The `viewport` parameter is a [Vector4](#vector4) containing the X/Y offsets of the screen, the width and the height, in order.
 
 ### `push(layer)`
 
-Pushes the provided `layer` [Layer](#layer) parameter on top of the layer stack.
+Pushes the provided `layer` [layer](#layer) parameter on top of the layer stack.
 
-Calling this method will result in all the children of the new [Layer](#layer) being registered into the render queue. The new components will be rendered on top of the previous ones.
-
-If the [Layer](#layer) [build](#buildcontext) method didn't return a [Component](#component), an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
+Calling this method will result in all the children of the new [layer](#layer) being registered into the render queue. The new components will be rendered on top of the previous ones.
 
 ### `pushToRenderQueue(component)`
 
-Registers the provided `component` [Component](#component) parameter in the render queue.
+Registers the provided `component` [component](#component) parameter in the render queue.
 
 ### `dispatchEvent(event)`
 
-Dispatches the provided `event` [Event](#eventt) parameter to the currently rendered components.
+Dispatches the provided `event` [event](#eventt) parameter to the currently rendered components.
 
 ### `pop()`
 
-Pops the top [Layer](#layer) from the layer stack.
+Pops the top [layer](#layer) from the layer stack.
 
-Calling this method will result in all the children of all the stacked [Layer](#layer)s being registered into the render queue and a new render being triggered.
+Calling this method will result in all the children of all the stacked [layers](#layer) being registered into the render queue and a new render being triggered.
 
 If the layer stack is empty, an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
 
 ### `onKeyPress(event)`
 
-Dispatches a [KeyPressEvent](#keypressevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
+Dispatches a [key press event](#keypressevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
 
-This is an event listener used by the parent [Instance](#instance).
+This is an event listener used by the parent [instance](#instance).
 
 ### `onKeyRelease(event)`
 
-Dispatches a [KeyReleaseEvent](#keyreleaseevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
+Dispatches a [key release event](#keyreleaseevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
 
-This is an event listener used by the parent [Instance](#instance).
+This is an event listener used by the parent [instance](#instance).
 
 ### `onKeyRepeat(event)`
 
-Dispatches a [KeyRepeatEvent](#keyrepeatevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
+Dispatches a [key repeat event](#keyrepeatevent) with a carry containing the `key` and `code` values of the `event` [KeyboardEvent](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent) parameter.
 
-This is an event listener used by the parent [Instance](#instance).
+This is an event listener used by the parent [instance](#instance).
 
 ### `onMouseDown(event)`
 
-Dispatches a [MouseDownEvent](#mousedownevent) with a carry containing the `clientX`/`clientY` values of the `event` [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent) parameter, arranged into a [Vector2](#vector2).
+Dispatches a [mouse down event](#mousedownevent) with a carry containing the `clientX`/`clientY` values of the `event` [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent) parameter, arranged into a [Vector2](#vector2).
 
-This is an event listener used by the parent [Instance](#instance).
+This is an event listener used by the parent [instance](#instance).
 
 ### `onMouseMove(event)`
 
-Dispatches a [MouseMoveEvent](#mousemoveevent) with a carry containing the `clientX`/`clientY` values of the `event` [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent) parameter, arranged into a [Vector2](#vector2).
+Dispatches a [mouse move event](#mousemoveevent) with a carry containing the `clientX`/`clientY` values of the `event` [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent) parameter, arranged into a [Vector2](#vector2).
 
-This is an event listener used by the parent [Instance](#instance).
+This is an event listener used by the parent [instance](#instance).
 
-### `addChildrenToRenderQueue(children, addToTree, registerEvents)`
+### `#addChildrenToRenderQueue(children, addToTree, registerEvents)`
 
-Recursively adds each of the provided `children` [Component](#component) array parameter to the render queue, and also the [`tree`](#tree) if the `addToTree` parameter is true.
+Recursively adds each of the provided `children` [component](#component) array parameter to the render queue, and also to the [tree](#tree) if the `addToTree` flag is true.
 
-If the `registerEvents` parameter is true, the [Component](#component) event listeners are registered for later use.
+If the `registerEvents` flag is true, the [component](#component) event listeners are registered for later use.
 
-### `pushEventListeners(component)`
+### `#pushEventListeners(component)`
 
-Register every event listener of the provided `component` [Component](#component) parameter inside the [`eventListeners`](#eventlisteners) object.
+Registers every event listener of the provided `component` [component](#component) parameter inside the [event listener object](#eventlisteners).
 
-If no [Event](#eventt) of this type are already stored, a new [BucketStack](#bucketstack) is created for it.
+If an [event](#eventt) type is not already stored, a new [bucket stack](#bucketstack) is created for it.
 
-### `sealEventListenerBuckets()`
+### `#sealEventListenerBuckets()`
 
-Closes the last bucket of every event listener [BucketStack](#bucketstack).
+Closes the last bucket of every event listener [bucket stack](#bucketstack).
 
-### `popEventListenerBuckets()`
+### `#popEventListenerBuckets()`
 
-Pops the last bucket of every event listener [BucketStack](#bucketstack).
+Pops the last bucket of every event listener [bucket stack](#bucketstack).
 
-### `buildLayer(layer)`
+### `#buildLayer(layer)`
 
-Calls the [build](#buildcontext) method of the provided `layer` [Layer](#layer) parameter.
+Calls the [build](#buildcontext) method of the provided `layer` [layer](#layer) parameter.
 
-If the method didn't return a [Component](#component), an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
+If the method didn't return a [component](#component), an [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) is thrown.
 
 ## GUIRenderer
+
+A [WebGL renderer](#webglrenderer) extension used by the [GUI composite](#guicomposite) to draw 2D interfaces.
 
 ### `_canvas`
 
 Stores the output canvas in the form of an [OffscreenCanvas](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas).
-
-### `#shaderPath`
-
-Stores the base shader path string for future use with a [ShaderLoader](#shaderloader).
 
 ### `#projection`
 
@@ -1239,10 +1241,6 @@ Creates a [GUIRenderer](#guirenderer) instance.
 
 Returns the renderer's [canvas](#_canvas-2).
 
-### `setShaderPath(shaderPath)`
-
-Replaces the current [shader path](#shaderpath-1) with the `shaderPath` parameter.
-
 ### `setProjection(projection)`
 
 Replaces the current [projection matrix](#projection-1) with the `projection` [Matrix3](#matrix3) parameter.
@@ -1253,69 +1251,71 @@ Asynchronously builds the renderer, initializing the WebGL context, programs, at
 
 ### `render(scene)`
 
-Renders the components from the provided `scene` [GUIScene](#guiscene) parameter onto the renderer's [canvas](#_canvas-2).
+Renders the components from the provided `scene` [GUI scene](#guiscene) parameter onto the renderer's [canvas](#_canvas-2).
 
 ### `resize(viewport, projection)`
 
-Replaces the renderer's viewport with the `viewport` [Vector4](#vector4) parameter and uploads the provided `projection` [Matrix4](#matrix4) to the WebGL context.
+Replaces the renderer's viewport with the `viewport` [Vector4](#vector4) parameter and uploads the `projection` [Matrix4](#matrix4) parameter to its WebGL uniform.
 
 ## GUIScene
 
-An [Scene](#scene) for storing and rendering GUI [VisualComponent](#visualcomponent)s.
+An [scene](#scene) extension for storing and rendering [visual components](#visualcomponent) on a GUI.
 
 ### `#subcomponentCount`
 
-The number of [Subcomponent](#subcomponent)s in the queue.
+The cached number of [subcomponents](#subcomponent) in the queue.
 
 ### `constructor()`
 
-Creates a new [GUIScene](#guiscene) instance.
+Creates a [GUIScene](#guiscene) instance.
 
 ### `getQueue()`
 
-Returns the [VisualComponent](#visualcomponent) queue array.
+Returns the [visual component](#visualcomponent) queue array.
 
 ### `getSubcomponentCount()`
 
-Returns the subcomponent count.
+Returns the [subcomponent count](#subcomponentcount).
 
 ### `add(component)`
 
-Pushes the provided `component` [VisualComponent](#visualcomponent) parameter onto the queue. The subcomponent count is updated accordingly.
+Pushes the `component` [visual component](#visualcomponent) parameter onto the queue.
+
+The [subcomponent count](#subcomponentcount) is updated accordingly.
 
 ### `clear()`
 
-Clears the queue and resets the subcomponent count.
+Clears the queue and resets the [subcomponent count](#subcomponentcount).
 
 ### `resetSubcomponentCount()`
 
-Resets the subcomponent count.
+Resets the [subcomponent count](#subcomponentcount).
 
 ## Layer
 
-A "page" in a GUI application.
+A "page" in a [GUI composite](#guicomposite).
 
 ### `build(context)`
 
-An abstract method that must return a root [Component](#component): the layer's contents.
+Returns the layer's content in the form of a single [component](#component) (which can be either [structural](#structuralcomponent) or [visual](#visualcomponent)).
 
-If this method is not overridden within a [Layer](#layer) subclass, a [NotImplementedError](#notimplementederror) will be thrown.
+This method is abstract.
 
 ## Component
 
-An abstract class representing an element composing a graphical user interface.
+An element that composes a graphical user interface.
 
 ### `#eventDispatcher`
 
-A reference to a [GUIComposite](#guicomposite) for dispatching [Event](#eventt)s. This is automatically set up when pushing a new [Layer](#layer) onto the composite's render queue.
+A reference to a [GUI composite](#guicomposite) for dispatching [events](#eventt). This is automatically set up when pushing a new [layer](#layer) onto the composite's render queue.
 
 ### `#position`
 
-A [Vector2](#vector2) representing the component's absolute screen position, with the origin being the top-left corner.
+A [Vector2](#vector2) representing the component's absolute screen position, with the origin being on the top-left corner.
 
 ### `#alignment`
 
-A packed number representing the component's horizontal and vertical alignment.
+A packed integer representing the component's horizontal and vertical alignment.
 
 This value must be one of the [Alignment](#alignment-1) module exports.
 
@@ -1329,7 +1329,7 @@ A [Vector2](#vector2) representing the component's width and height.
 
 ### `#events`
 
-A string array representing each [Event](#eventt) the component is listening to.
+A string array representing the [events](#eventt) the component is listening to.
 
 Events are referenced by their [name](#name).
 
@@ -1341,7 +1341,7 @@ The `descriptor` object parameter must contain default values for the [alignment
 
 ### `setEventDispatcher(eventDispatcher)`
 
-Replaces the component's [event dispatcher](#eventdispatcher) by the `eventDispatcher` [GUIComposite](#guicomposite) parameter.
+Replaces the component's [event dispatcher](#eventdispatcher) by the `eventDispatcher` [GUI composite](#guicomposite) parameter.
 
 ### `getPosition()`
 
@@ -1379,31 +1379,33 @@ Returns the component's [events](#events).
 
 Computes the component's [position](#position-1) with the [alignment](#alignment), [margin](#margin) and [size](#size) values.
 
-The computed position is restrained by the `initial` and `parentSize` [Vector2](#vector2) parameters, `initial` being the parent's position.
+The computed position is restrained by the `initial` and `parentSize` [Vector2](#vector2) parameters, `initial` being a copy of the parent's position.
 
 ### `getWorld()`
 
 Returns a [Matrix3](#matrix3) translated by the component's [position](#position-1) and scaled by its [size](#size).
 
+This is essentially the component's 2D world matrix.
+
 ### `dispatchEvent(event)`
 
-Emits the `event` [Event](#eventt) parameter through the use of the component's [event dispatcher](#eventdispatcher).
+Emits the `event` [event](#eventt) parameter through the use of the component's [event dispatcher](#eventdispatcher).
 
 ### StructuralComponent
 
-A [Component](#component) acting as a container to restrain the positioning of its child components.
+A [component](#component) acting as a container to restrain the positioning of its child components.
 
 Structural components don't get rendered and are only used for layout purposes.
 
 #### `#children`
 
-A [Component](#component) array representing the child components. This can contain other structural components.
+A [component](#component) array representing the child components. This can contain other structural components.
 
 #### `constructor(descriptor)`
 
 Creates a [StructuralComponent](#structuralcomponent) instance.
 
-The `descriptor` object parameter must contain default values for the [alignment](#alignment), [size](#size) and [child components](#children), and can contain optional values for the [margin](#margin) and [events](#events).
+The `descriptor` object parameter must contain default values for the [alignment](#alignment), [size](#size) and [children](#children), and can contain optional values for the [margin](#margin) and [events](#events).
 
 #### `getChildren()`
 
@@ -1413,21 +1415,25 @@ Returns the component's [children](#children).
 
 Computes the component's [position](#position-1) with the [alignment](#alignment), [margin](#margin) and [size](#size) values.
 
-The computed position is restrained by the `initial` and `parentSize` [Vector2](#vector2) parameters, `initial` being the parent's position.
+The computed position is restrained by the `initial` and `parentSize` [Vector2](#vector2) parameters, `initial` being a copy of the parent's position.
 
-[Child components](#children) are also computed by this method.
+#### Group
+
+The most basic [structural component](#structuralcomponent).
+
+The child components are also re-computed when calling [compute](#computeinitial-parentsize-1).
 
 ### VisualComponent
 
-A renderable (and potentially animatable) [Component](#component) that can be textured. Unlike [StructuralComponent](#structuralcomponent), it cannot have children.
+A renderable (and potentially animatable) [component](#component) that can be textured. Unlike a [structural component](#structuralcomponent), it cannot have children.
 
 #### `#texture`
 
-A nullable [TextureWrapper](#texturewrapper) representing the component's texture.
+A nullable [texture wrapper](#texturewrapper) representing the component's texture.
 
 #### `#subcomponents`
 
-A [Subcomponent](#subcomponent) array representing the component's "renderable parts".
+A [subcomponent](#subcomponent) array representing the component's parts.
 
 #### `constructor(descriptor)`
 
@@ -1441,7 +1447,7 @@ Returns the component's [texture](#texture).
 
 #### `setTexture(texture)`
 
-Replaces the component's [texture](#texture) with the `texture` [TextureWrapper](#texturewrapper) parameter.
+Replaces the component's [texture](#texture) with the `texture` [texture wrapper](#texturewrapper) parameter.
 
 #### `getSubcomponents()`
 
@@ -1449,20 +1455,36 @@ Returns the component's [subcomponents](#subcomponents).
 
 #### `setSubcomponents(subcomponents)`
 
-Replaces the component's [subcomponents](#subcomponents) with the `subcomponents` [Subcomponent](#subcomponent) array parameter.
+Replaces the component's [subcomponents](#subcomponents) with the `subcomponents` [subcomponent](#subcomponent) array parameter.
 
 #### `update(context, frameIndex)`
 
-An abstract method triggered each frame with a `context` [GUIComposite](#guicomposite) parameter to allow the component do computing/rendering on its own.
+An abstract method triggered each frame with a `context` [GUI composite](#guicomposite) parameter to allow the component do computing/rendering on its own.
 
-If you return true, the component will be pushed onto the render queue and rendered on the next frame with the other queued components.
+If it returns true, the component will be pushed onto the render queue and rendered on the next frame with the other queued components.
 
-If you return false, the component won't be pushed onto the render queue, but can push itself with the `context` before returning.  
+If it returns false, the component won't be pushed onto the render queue, but can push itself with the `context` before returning.  
 If the render queue is empty the next frame, no render will be triggered.
 
 The `frameIndex` number represents the elapsed frame count **since the loop start**, and not the component build time. To get the frame index relative to the component creation, you can store the `frameIndex` value inside a local variable once, and subtract `frameIndex` from this variable each time the udpate method is called.
 
-> Since [structural components](#structuralcomponent) can't be in the render queue, they don't have this method.
+> Since [structural components](#structuralcomponent) can't be pushed to the render queue, they don't have this method.
+
+#### Image
+
+A [visual component](#visualcomponent) extension which has a single [subcomponent](#subcomponent) for basic image rendering.
+
+#### Text
+
+A [visual component](#visualcomponent) adapted for multiline text rendering.
+
+#### `constructor(descriptor)`
+
+Creates a [Text](#text) instance.
+
+The `descriptor` object parameter must contain default values for the [alignment](#alignment), [font](#bitmapfont) and [context](#guicomposite), and can contain optional values for the [margin](#margin), [events](#events), fontSize (defaults to 1) and [colorMask](#vector4) (defaults to $(255, 255, 255, 255)$).
+
+The glyph generator used is [generateGlyphsFromMultilineString](#generateglyphsfrommultilinestringstring-fontsize-colormask).
 
 ## Alignment
 
@@ -1478,13 +1500,13 @@ You can combine horizontal and vertical values with a bitwise OR to get full ali
 
 ## Subcomponent
 
-An offsettable, resizeable, scalable portion of the texture of a [VisualComponent](#visualcomponent). A color mask can also be applied to the opaque texels.
+An offsettable, resizeable and scalable quad portion of the texture of a [visual component](#visualcomponent). A color mask can also be applied to the opaque texels.
 
 Subcomponents are rendered using [instanced drawing](https://en.wikipedia.org/wiki/Geometry_instancing).
 
 ### `#offset`
 
-A [Vector2](#vector2) representing the subcomponent's offset, starting at the top-left corner of the parent [VisualComponent](#visualcomponent).
+A [Vector2](#vector2) representing the subcomponent's offset, starting at the top-left corner of the parent [visual component](#visualcomponent).
 
 Defaults to $(0, 0)$.
 
@@ -1506,7 +1528,7 @@ Defaults to $(0, 0)$.
 
 ### `#colorMask`
 
-A [Vector4](#vector4) representing the subcomponent's color mask applied to the opaque pixels of the parent [VisualComponent](#visualcomponent).
+A [Vector4](#vector4) representing the subcomponent's color mask applied to the opaque pixels of the parent [visual component](#visualcomponent).
 
 The mask is expressed in non-normalized RGBA.
 
@@ -1517,6 +1539,10 @@ Defaults to $(255, 255, 255, 255)$.
 Creates a [Subcomponent](#subcomponent) instance.
 
 The `descriptor` object parameter must contain a default value for the [size](#size-1) and can contain optional values for the [offset](#offset), [scale](#scale), [uv](#uv) and [color mask](#colormask).
+
+### `constructor(subcomponent)`
+
+Creates a copy of the `subcomponent` [subcomponent](#subcomponent) parameter.
 
 ### `getOffset()`
 
@@ -1558,10 +1584,6 @@ Returns the subcomponent's [color mask](#colormask).
 
 Replaces the subcomponent's [color mask](#colormask) by the `colorMask` [Vector4](#vector4) parameter.
 
-### `clone()`
-
-Returns a copy of this subcomponent.
-
 ## Font
 
 An abstract class representing a set of type of one particular face and size.
@@ -1582,7 +1604,7 @@ Returns the font's [line spacing](#linespacing).
 
 ### BitmapFont
 
-A [Font](#font) extension which stores glyphs in an image and references them in what's called a *glyph map*.
+A [font](#font) extension which stores glyphs in an image and references them in what's called a *glyph map*.
 
 #### `#glyphMapPath`
 
@@ -1604,7 +1626,7 @@ The glyph map is automatically initialized after the JSON file has loaded.
 
 #### `#glyphs`
 
-A nullable record of every glyph as a [Subcomponent](#subcomponent) for use in text components.
+A nullable record of every glyph as a [subcomponent](#subcomponent) for use in text components.
 
 The glyphs are automatically initialized after the JSON file has loaded.
 
@@ -1718,13 +1740,13 @@ The `descriptor` object parameter must contain default values for the [glyph map
 
 ## Event\<T\>
 
-An event containing a carry of a generic type `T`, emitted by a [Component](#component) or [GUIComposite](#guicomposite) and caught by every [Component](#component) listening to its type.
+An event containing a carry of generic type `T`, emitted by a [component](#component) or [GUI composite](#guicomposite) and caught by every [component](#component) listening to its type.
 
-Custom events can be created by extending one of the default [Event](#eventt) classes.
+Custom events can be created by extending one of the default [event](#eventt) classes.
 
 ### `NAME`
 
-A static string representing the event name and used by listeners. It must be unique amongst other [Event](#eventt) types.
+A static string representing the event name and used by listeners. It must be unique amongst other [event](#eventt) types.
 
 Defaults to `default`.
 
@@ -1732,7 +1754,7 @@ Defaults to `default`.
 
 A generic type `T` variable for storing custom data.
 
-The carry type is determined by the JSDoc [`@extends`](https://jsdoc.app/tags-augments) keyword.
+The carry type is determined by the JSDoc [@extends](https://jsdoc.app/tags-augments) keyword.
 
 ### `constructor(carry)`
 
@@ -1748,7 +1770,7 @@ Returns the event carry.
 
 A keyboard event emitted **once** when pressing a key (`key_press` event name).
 
-> The `KeyEventCarry` object contains the event `key` and `code` properties.
+The `KeyEventCarry` object contains the event `key` and `code` properties.
 
 ### KeyRepeatEvent\<KeyEventCarry\>
 
@@ -1806,7 +1828,7 @@ Now that the client part is done, you can clone the Raven [main](https://github.
 $ git submodule add git@github.com:matteokeole/raven src --recurse-submodules
 ```
 
-The `--recurse-submodules` flag is used to clone the [math API](https://github.com/matteokeole/math) submodule.
+The `--recurse-submodules` flag is used to recursively clone the [math API](https://github.com/matteokeole/math) submodule.
 
 ## Creating an instance
 
@@ -1814,31 +1836,14 @@ To get started, you need an [instance](#instance). Instances are the foundation 
 
 The instance constructor requires an [instance renderer](#instancerenderer), which is a standard [WebGL renderer](#webglrenderer), except for the fact that it has a [DOM canvas](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement) instead of an [offscreen canvas](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas), which are reserved for composite renderers.
 
-Since the [Instance](#instance) and [InstanceRenderer](#instancerenderer) classes are abstract, create a sub-class for each of them in the client-side:
-
-`/public/DemoInstance.js`
-```js
-import {Instance} from "../src/index.js";
-
-export class DemoInstance extends Instance {}
-```
-
-`/public/DemoInstanceRenderer.js`
-```js
-import {InstanceRenderer} from "../src/index.js";
-
-export class DemoInstanceRenderer extends InstanceRenderer {}
-```
-
-Then, import these two classes in `/public/main.js`:
+Start by importing the [Instance](#instance) and [InstanceRenderer](#instancerenderer) classes:
 
 `/public/main.js`
 ```js
-import {DemoInstance} from "./DemoInstance.js";
-import {DemoInstanceRenderer} from "./DemoInstanceRenderer.js";
+import {Instance, InstanceRenderer} from "./index.js";
 
-const instanceRenderer = new DemoInstanceRenderer();
-const instance = new DemoInstance(instanceRenderer);
+const instanceRenderer = new InstanceRenderer();
+const instance = new Instance(instanceRenderer);
 ```
 
 ## Running the instance
@@ -1848,8 +1853,8 @@ To use the instance, you first need to [build](#build) it. The build step is an 
 Building an instance will recursively build its [renderer](#instancerenderer) and [composites](#composite).
 
 However the instance requires further information to build correctly. This information is specified through a [parameter](#parameters) object and mostly consists of resource paths. The following parameters are required:
+- `root_path` (the Raven submodule path - defaults to "/")
 - `font_path` (defaults to "/")
-- `shader_path` (defaults to "/")
 - `texture_path` (defaults to "/")
 
 Start by creating the `fonts`, `shaders` and `textures` directories within `assets`. Then, use the instance's [setParameter](#setparameterkey-value) method to initialize the required parameters above:
@@ -1858,8 +1863,8 @@ Start by creating the `fonts`, `shaders` and `textures` directories within `asse
 ```js
 // ...
 
+instance.setParameter("root_path", "src/");
 instance.setParameter("font_path", "assets/fonts/");
-instance.setParameter("shader_path", "assets/shaders/");
 instance.setParameter("texture_path", "assets/textures/");
 ```
 
@@ -1883,99 +1888,12 @@ const guiComposite = new GUIComposite({
 });
 
 instance.setComposites([
-	// A 3D composite could be put here to render a scene below the GUI
+	// A 3D composite could be added here to render a scene below the GUI
 	guiComposite,
 ]);
 ```
 
 Composites will be rendered in the order you provide them to [setComposites](#setcompositescomposites).
-
-While being built, the [instance renderer](#instancerenderer) will look for a `composite.vert`/`composite.frag` shader program in the directory indicated by the `shader_path` parameter. Additionnaly, the [GUI renderer](#guirenderer) will search for `subcomponent.vert`/`subcomponent.frag` program within the same directory.
-
-You can customize the work these shaders do, but for the demo we'll use basic quad shaders.
-
-`/assets/shaders/composite.vert`
-```glsl
-#version 300 es
-
-layout(location = 0) in vec2 a_vertex;
-
-out vec2 v_uv;
-
-void main() {
-	gl_Position = vec4(a_vertex, 0, 1);
-
-	v_uv = a_vertex * .5 + .5;
-}
-```
-
-`/assets/shaders/composite.frag`
-```glsl
-#version 300 es
-
-precision mediump float;
-
-in vec2 v_uv;
-
-uniform sampler2D u_sampler;
-
-out vec4 FragColor;
-
-void main() {
-	FragColor = texture(u_sampler, v_uv);
-}
-```
-
-`/assets/shaders/subcomponent.vert`
-```glsl
-#version 300 es
-
-layout(location = 0) in vec2 a_vertex;
-layout(location = 1) in mat3 a_world;
-layout(location = 4) in uint a_texture_index;
-layout(location = 5) in mat3 a_texture;
-layout(location = 8) in vec4 a_color_mask;
-
-uniform mat3 u_projection;
-
-flat out uint v_texture_index;
-out vec2 v_uv;
-out vec4 v_color_mask;
-
-void main() {
-	vec3 position = vec3(a_vertex, 1);
-
-	gl_Position = vec4(u_projection * a_world * position, 1);
-
-	v_texture_index = a_texture_index;
-	v_uv = (a_texture * position).xy;
-	v_color_mask = a_color_mask;
-}
-```
-
-`/assets/shaders/subcomponent.frag`
-```glsl
-#version 300 es
-
-precision mediump float;
-precision mediump sampler2DArray;
-
-flat in uint v_texture_index;
-in vec2 v_uv;
-in vec4 v_color_mask;
-
-uniform sampler2DArray u_sampler;
-
-out vec4 FragColor;
-
-void main() {
-	vec4 texture = texture(u_sampler, vec3(v_uv, v_texture_index));
-
-	FragColor = texture * v_color_mask;
-}
-```
-
-After adding these files to the project you can build the instance:
 
 `/public/main.js`
 ```js
@@ -2006,7 +1924,7 @@ instance.loop();
 
 Textures are images asynchronously loaded after building the [instance](#instance) and rendered by a [WebGL renderer](#webglrenderer).
 
-[Loaders](#loader) have been written to manage external resource fetching. You'll need to use the [TextureLoader](#textureloader) extension to load textures:
+[Loaders](#loader) have been written to manage external resource fetching. You'll need the [TextureLoader](#textureloader) extension to load textures:
 
 `/public/main.js`
 ```js
@@ -2021,7 +1939,7 @@ We provide the `texture_path` [parameter](#parameters) to the texture loader con
 
 All loaders have a [load](#loaddata) method, but each extension may have different arguments. The [TextureLoader](#textureloader)'s [load](#loadpath-1) method requires the relative path of a JSON file located inside the `textures` directory. This file lists the paths of the textures you want to use.
 
-Let's add this [64 × 64 texture](https://github.com/matteokeole/raven/blob/demo/assets/textures/64x64.png) (generated from <https://via.placeholder.com/64x64>) to the projects and reference it in `textures.json`.
+Let's add this [64 × 64 texture](https://github.com/matteokeole/raven/blob/demo/assets/textures/64x64.png) (credit: [Via Placeholder](https://via.placeholder.com/64x64)) to the project and reference it in `textures.json`.
 
 `/assets/textures/textures.json`
 ```json
@@ -2119,19 +2037,12 @@ You should see the "Not implemented (yet)" error in the console. Let's replace i
 
 ## Creating your first component
 
-The layer's [build](#buildcontext) method should return an instance of a class extending one of the component abstract classes. Since a layer usually has multiple components, we'll extend [StructuralComponent](#structuralcomponent) and use this extension as the root component.
+The layer's [build](#buildcontext) method should return an instance of a class extending one of the component abstract classes. Since a layer usually has multiple components, we'll use a [group](#group), which is the standard [structural component](#structuralcomponent) extension, as the "foundation" and pass child components to it.
 
-Create a new `Component` directory inside `public` and create a `Group` structural component:
-
-`/public/Component/Group.js`
-```js
-import {StructuralComponent} from "../../src/gui/Component/index.js";
-
-export class Group extends StructuralComponent {}
-```
+Import the [Group](#group) class in the layer.
 
 When calling a component constructor, a descriptor must be provided with options like:
-- The [alignment](#alignment) is a packed number representing the component's horizontal and vertical origin from the screen's border.
+- The [alignment](#alignment) is a packed integer representing the component's horizontal and vertical origin from the screen's border.
 - The [margin](#margin) is a [Vector2](#vector2) representing the component's offset from its alignment.
 - The [size](#size) is a [Vector2](#vector2) representing the component's width and height.
 
@@ -2142,8 +2053,8 @@ Create a `Group` instance with a simple descriptor and remove the "Not implement
 `/public/Layer/DemoLayer.js`
 ```js
 + import * as Alignment from "../../src/gui/Alignment/index.js";
++ import {Group} from "../src/gui/Component/index.js";
 + import {Vector2} from "../../src/math/index.js";
-+ import {Group} from "../Component/Group.js";
 
 // ...
 
@@ -2158,7 +2069,10 @@ Create a `Group` instance with a simple descriptor and remove the "Not implement
 // ...
 ```
 
-Since structural components are used for layout purposes only, there won't be any visual changes. But visual components will get rendered, so let's extend the [VisualComponent](#visualcomponent) class into a new file.
+Since structural components are used for layout purposes only, there won't be any visual changes.  
+However, visual components will get rendered, so let's extend the [VisualComponent](#visualcomponent) class into a new file.
+
+Create a new `Component` directory inside `public` and add the following file to it:
 
 `/public/Component/Button.js`
 ```js
@@ -2169,9 +2083,9 @@ export class Button extends VisualComponent {}
 
 To see our visual component on the screen, we need to give it at least one [subcomponent](#subcomponent).
 
-Subcomponents are portions of the component's texture that can be moved, resized and rescaled. They are extensively used in text components, as each character is a portion of the glyph map moved by its position in the text, resized by its glyph size and rescaled by the font size.
+Subcomponents are portions of the component's texture that can be moved, resized and rescaled. They are extensively used in text components (each character is a portion of the glyph map moved by its position in the text, resized by its glyph size and rescaled by the font size).
 
-The [VisualComponent](#visualcomponent) class's constructor initializes the [subcomponents](#subcomponents) to an empty array. In our case we want the array to contain one subcomponent which will cover all the component's area, so we'll override the default constructor.
+The [VisualComponent](#visualcomponent) class's constructor initializes the [subcomponents](#subcomponents) to an empty array. In our case we want the array to contain one subcomponent which will cover the whole component area, so we'll override the default constructor.
 
 `/public/Component/Button.js`
 ```js
@@ -2227,7 +2141,7 @@ The glyph map is an object storing key-value pairs of glyph and glyph data. This
 - `width`: the tile width on the texture (to avoid overflowing the next character)
 - `uv`: an array representing the tile X/Y offset from the top-left corner of the bitmap
 
-The demo features a bitmap and glyph map I made for [Quiver](https://github.com/matteokeole/quiver), an old rogue-like game. We'll use them as the GUI font.
+The demo features a bitmap and glyph map I made for [Quiver](https://github.com/matteokeole/quiver), a little rogue-like. We'll use them as the GUI font.
 
 Put the glyph map into the `fonts` directory and the bitmap into the `textures` directory. Don't forget to reference the bitmap into `textures.json`:
 
@@ -2298,6 +2212,8 @@ To generate glyphs from a given text with the given font, two methods are availa
 
 For our purposes we'll use the single-line generator. Let's use the `font` option to the component's descriptor to allow the client-side to select a font.
 
+> Note: As of v0.3.0, Raven now includes a standard [Text](#text) component for multiline text rendering.
+
 `/public/Component/Text.js`
 ```js
 - import {Vector2} from "../../src/math/index.js";
@@ -2305,7 +2221,7 @@ For our purposes we'll use the single-line generator. Let's use the `font` optio
 
 // ...
 
-const {glyphs, size} = descriptor.font.generateGlyphsFromMultilineString(text, 2, new Vector4(255, 255, 255, 255));
+const {glyphs, size} = descriptor.font.generateGlyphsFromString(text, 2, new Vector4(255, 255, 255, 255));
 ```
 
 The returned object can be destructured into a `glyphs` array containing [subcomponents](#subcomponent) for each character of the text, generated with the font's parameter we set earlier in the entrypoint and a `size` [Vector2](#vector2) representing the text size (that we'll apply to the component).
