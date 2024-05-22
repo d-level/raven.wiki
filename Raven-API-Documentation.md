@@ -224,7 +224,7 @@ A class regrouping GLSL shaders, WebGL textures and a canvas to make general-pur
 
 A static [Vector2](#vector2) representing the maximum size of a texture array sub-rectangle. It is the size given to every texture array created with a [WebGL renderer](#webglrenderer).
 
-By default, `MAX_TEXTURE_SIZE` is set to a $(256, 256)$. It can be overridden in the client-side to allow larger textures:
+By default, `MAX_TEXTURE_SIZE` is set to $(256, 256)$. It can be overridden in the client-side to allow larger textures:
 
 ```js
 WebGLRenderer.MAX_TEXTURE_SIZE = new Vector2(512, 512);
